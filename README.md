@@ -1,0 +1,47 @@
+# re-toolkit-setup
+
+![Ghidra](https://img.shields.io/badge/Ghidra-CC0000?style=flat-square)
+![x64dbg](https://img.shields.io/badge/x64dbg-2B2B2B?style=flat-square)
+![Wireshark](https://img.shields.io/badge/Wireshark-1679A7?style=flat-square)
+![dnSpyEx](https://img.shields.io/badge/dnSpyEx-68217A?style=flat-square)
+![Detect It Easy](https://img.shields.io/badge/Detect%20It%20Easy-2E7D32?style=flat-square)
+![ImHex](https://img.shields.io/badge/ImHex-3949AB?style=flat-square)
+![TitanHide](https://img.shields.io/badge/TitanHide-8B0000?style=flat-square)
+![PowerShell](https://img.shields.io/badge/PowerShell-5391FE?style=flat-square)
+
+Windows Server bootstrap for reverse engineering, written for Windows Server 2022.
+
+This is my personal setup, shared as is. It is tailored to my own needs, so read the scripts before running them.
+
+## What it does
+
+- **Removes Windows Defender** completely.
+- Installs Chocolatey, then Ghidra, x64dbg, Detect It Easy, dnSpyEx, ImHex, Sysinternals, Wireshark, Fiddler, Resource Hacker, 7-Zip and runtimes.
+- Adds the stringsx64dbg, ScyllaHide and TitanHide plugins to x64dbg.
+- **Turns on test-signing** and registers the TitanHide driver as a service, without starting it.
+- Installs the DuckDuckGo browser, switches to the dark theme, and shows hidden files and file extensions.
+
+Use it only on a machine dedicated to analysis. A reboot is needed afterwards.
+
+> **Do not start TitanHide with PatchGuard active:** the system will very likely crash (BSOD 0x109). Read the header of `titanhide-patchguard.ps1` first. It changes the bootloader and can leave a remote server unbootable.
+
+## Usage
+
+Run in PowerShell as Administrator, using **one** of the two commands.
+
+From GitHub:
+
+```powershell
+irm https://raw.githubusercontent.com/fosoaq/re-toolkit-setup/main/setup.ps1 | iex
+```
+
+From GitLab:
+
+```powershell
+irm https://gitlab.com/fosoaq/re-toolkit-setup/-/raw/main/setup.ps1 | iex
+```
+
+## Files
+
+- `setup.ps1`: the toolkit installer and system tweaks.
+- `titanhide-patchguard.ps1`: optional, run by hand. Downloads EfiGuard so that PatchGuard can be disabled for TitanHide.
