@@ -47,7 +47,11 @@ if ($confirm -ne "yes") { Write-Host "Stopped."; return }
 
 # 1. Secure Boot must already be off in the host's UEFI/firmware -
 #    that can't be toggled from here, it happens before Windows boots.
-$sb = Confirm-SecureBootUEFI -ErrorAction SilentlyContinue
+try { $sb = Confirm-SecureBootUEFI -ErrorAction Stop }
+catch {
+    Write-Warning "Cannot read the Secure Boot state (legacy BIOS boot?). EfiGuard needs UEFI. Stopped."
+    return
+}
 if ($sb -eq $true) {
     Write-Warning "Secure Boot is on. EfiGuard will not work until it's turned off in UEFI/the provider's panel."
     return

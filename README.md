@@ -16,12 +16,15 @@ This is my personal setup, shared as is. It is tailored to my own needs, so read
 ## What it does
 
 - **Removes Windows Defender** completely.
-- Installs Chocolatey, then Ghidra, x64dbg, Detect It Easy, dnSpyEx, ImHex, Sysinternals, Wireshark, Fiddler, Resource Hacker, 7-Zip and runtimes.
+- Downloads and installs everything in parallel, straight from the vendors: Java 25, Ghidra, x64dbg, Detect It Easy, dnSpyEx, ImHex, Sysinternals, Wireshark, Fiddler, Resource Hacker, 7-Zip and runtimes.
 - Adds the stringsx64dbg, ScyllaHide and TitanHide plugins to x64dbg.
 - **Turns on test-signing** and registers the TitanHide driver as a service, without starting it.
-- Installs the DuckDuckGo browser, switches to the dark theme, and shows hidden files and file extensions.
+- Installs the DuckDuckGo browser, creates desktop shortcuts, switches to the dark theme, and shows hidden files and file extensions.
+- **Reboots the server by itself** when needed (30 seconds notice, `shutdown /a` cancels). To disable: `$env:NO_REBOOT = 1` before running.
 
-Use it only on a machine dedicated to analysis. A reboot is needed afterwards.
+After the next logon it shows the result and opens the Npcap installer, which Wireshark needs for capturing and which has to be clicked through by hand.
+
+Use it only on a machine dedicated to analysis. The log is in `C:\Tools\setup.log`.
 
 > **Do not start TitanHide with PatchGuard active:** the system will very likely crash (BSOD 0x109). Read the header of `titanhide-patchguard.ps1` first. It changes the bootloader and can leave a remote server unbootable.
 
