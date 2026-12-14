@@ -69,7 +69,17 @@ Expand-Archive $zip $dest -Force
 
 Write-Host ""
 Write-Host "EfiGuard downloaded to $dest." -ForegroundColor Yellow
-Write-Host "From here, follow the official instructions BY HAND:" -ForegroundColor Yellow
-Write-Host "https://github.com/Mattiwatti/EfiGuard#installation"
-Write-Host "Those cover installing the bootloader into the EFI System Partition (bootmgfw.efi)."
-Write-Host "After installing it and rebooting successfully, run: sc start TitanHide"
+Write-Host "EfiGuard writes no log file. The only way to confirm it ran is to watch the screen at boot." -ForegroundColor Yellow
+Write-Host ""
+Write-Host "From here, do this BY HAND:" -ForegroundColor Yellow
+Write-Host "  1. Follow the official installation steps: https://github.com/Mattiwatti/EfiGuard#installation"
+Write-Host "     ('Booting the loader' is simplest: rename EFI/Boot/Loader.efi to bootx64.efi,"
+Write-Host "     put it with EfiGuardDxe.efi on the ESP or a USB stick, and boot from that.)"
+Write-Host "  2. Reboot. Watch the screen: EfiGuard prints its own messages before Windows starts."
+Write-Host "     If you don't see them, PatchGuard is still active - STOP, do not go further."
+Write-Host "  3. If you used the default SetVariable hook, run from an Administrator prompt:"
+Write-Host "     $dest\Application\EfiDSEFix.exe -d"
+Write-Host "  4. Only now: sc start TitanHide"
+Write-Host "  5. Check it is actually running and not silently dead: sc query TitanHide"
+Write-Host ""
+Write-Host "Do all of this on a local VM first. Move to the VDS only once it survives several reboots there." -ForegroundColor Red

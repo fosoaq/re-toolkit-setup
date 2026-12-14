@@ -410,6 +410,14 @@ if ((-not (Test-Path "$env:ProgramFiles\Npcap")) -and (Test-Path C:\Tools\npcap-
     Write-Host "Installing Npcap for Wireshark: click through the installer." -ForegroundColor Yellow
     Start-Process C:\Tools\npcap-installer.exe -Verb RunAs
 }
+$titanHide = Get-Service TitanHide -ErrorAction SilentlyContinue
+if ($titanHide -and $titanHide.Status -ne "Running") {
+    Write-Host ""
+    Write-Warning "TitanHide is installed but not started. There is no automatic PatchGuard check - before running 'sc start TitanHide', confirm BOTH by hand:"
+    Write-Host "  1. You saw EfiGuard's own messages on screen during THIS boot (titanhide-patchguard.ps1 explains how to install it)." -ForegroundColor Yellow
+    Write-Host "  2. This was tested on a local VM first, or you accept the server may BSOD and need a recovery console." -ForegroundColor Yellow
+    Write-Host "If either is not true, do not run 'sc start TitanHide' - use x64dbg + ScyllaHide instead." -ForegroundColor Yellow
+}
 '@
 
 Stop-Transcript | Out-Null
