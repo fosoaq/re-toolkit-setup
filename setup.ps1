@@ -10,12 +10,27 @@ if (-not $admin) { Write-Warning "Run PowerShell as Administrator."; return }
 $ProgressPreference = "SilentlyContinue"
 $tools = "C:\Tools"
 $tmp   = "$tools\_downloads"
+# A C:\Tools made by someone else (or a link pointing elsewhere) could carry planted files: do not use it.
+if (Test-Path $tools) {
+    $owner = (Get-Acl $tools).GetOwner([Security.Principal.SecurityIdentifier]).Value
+    $trusted = "S-1-5-32-544", "S-1-5-18", [Security.Principal.WindowsIdentity]::GetCurrent().User.Value
+    $isLink = (Get-Item $tools -Force).Attributes -band [IO.FileAttributes]::ReparsePoint
+    if ($isLink -or $trusted -notcontains $owner) {
+        Write-Warning "$tools is a link or was not created by an administrator. Rename it and run again."
+        return
+    }
+}
 New-Item -ItemType Directory -Force $tools | Out-Null
 # A folder in C:\ is writable by ordinary users by default, and this one goes into the machine PATH and
 # holds files run as administrator. So: Administrators and SYSTEM full control, Users read and run.
 icacls.exe $tools /setowner "*S-1-5-32-544" /T /C /Q | Out-Null
 icacls.exe $tools /inheritance:r /grant:r "*S-1-5-32-544:(OI)(CI)F" "*S-1-5-18:(OI)(CI)F" "*S-1-5-32-545:(OI)(CI)RX" /Q | Out-Null
 if ($LASTEXITCODE) { Write-Warning "Cannot restrict access to $tools. Stopped."; return }
+# Drop any extra permissions set on things already inside, so they inherit the ones above.
+if (Get-ChildItem $tools -Force) {
+    icacls.exe "$tools\*" /reset /T /C /L /Q | Out-Null
+    if ($LASTEXITCODE) { Write-Warning "Cannot reset access inside $tools. Stopped."; return }
+}
 New-Item -ItemType Directory -Force $tmp | Out-Null
 $env:RETK_TOOLS = $tools   # inherited by the background jobs
 $env:RETK_TMP   = $tmp
