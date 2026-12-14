@@ -341,14 +341,22 @@ foreach ($dir in "$tools\jdk\bin", "$tools\sysinternals", "$tools\die", "$tools\
 
 # --- Desktop shortcuts (all users) ---
 $shell = New-Object -ComObject WScript.Shell
-function New-Shortcut($name, $target, $arguments, $icon) {
+function New-Shortcut($name, $target, $arguments, $icon, [switch]$RunAsAdmin) {
     if (-not (Test-Path $target)) { return }
-    $link = $shell.CreateShortcut("$env:PUBLIC\Desktop\$name.lnk")
+    $path = "$env:PUBLIC\Desktop\$name.lnk"
+    $link = $shell.CreateShortcut($path)
     $link.TargetPath = $target
     $link.WorkingDirectory = Split-Path $target
     if ($arguments) { $link.Arguments = $arguments }
     if ($icon -and (Test-Path $icon)) { $link.IconLocation = "$icon,0" }
     $link.Save()
+    if ($RunAsAdmin) {
+        # Sets the same "Run as administrator" flag as the checkbox on a shortcut's
+        # Properties > Shortcut > Advanced dialog (bit 0x20 of byte 21 in the .lnk file).
+        $bytes = [IO.File]::ReadAllBytes($path)
+        $bytes[21] = $bytes[21] -bor 0x20
+        [IO.File]::WriteAllBytes($path, $bytes)
+    }
 }
 New-Shortcut "Ghidra" "$tools\ghidra\ghidraRun.bat" "" "$tools\ghidra\support\ghidra.ico"
 New-Shortcut "x64dbg" "$tools\x64dbg\x64\x64dbg.exe"
@@ -366,6 +374,24 @@ New-Shortcut "Wireshark" "$env:ProgramFiles\Wireshark\Wireshark.exe"
 New-Shortcut "Fiddler" "$env:LOCALAPPDATA\Programs\Fiddler\Fiddler.exe"
 New-Shortcut "7-Zip" "$env:ProgramFiles\7-Zip\7zFM.exe"
 New-Shortcut "TitanHide GUI" "$tools\TitanHide\x64\TitanHideGUI.exe"
+if (Test-Path "$tools\TitanHide") {
+    # Just "sc start TitanHide", so it doesn't have to be typed by hand every time.
+    # Starting it does NOT disable PatchGuard - read titanhide-patchguard.ps1 first.
+    $titanBat = "$tools\Start-TitanHide.bat"
+    Set-Content $titanBat @'
+@echo off
+echo Starting TitanHide.
+echo PatchGuard is NOT disabled by this alone - see titanhide-patchguard.ps1 if that has not been handled.
+echo A BSOD (0x109) can happen at any point from here on, not only right now.
+echo.
+sc start TitanHide
+echo.
+sc query TitanHide
+echo.
+pause
+'@
+    New-Shortcut "Start TitanHide" $titanBat "" "" -RunAsAdmin
+}
 $ddg = Get-AppxPackage DuckDuckGo.DesktopBrowser
 if ($ddg) {
     $app = @((Get-AppxPackageManifest $ddg).Package.Applications.Application)[0]

@@ -19,7 +19,7 @@ This is my personal setup, shared as is. It is tailored to my own needs, so read
 - Downloads and installs everything in parallel, straight from the vendors: Java 25, Ghidra, x64dbg, Detect It Easy, dnSpyEx, ImHex, Sysinternals, Wireshark, Fiddler, Resource Hacker, 7-Zip and runtimes.
 - Adds the stringsx64dbg, ScyllaHide and TitanHide plugins to x64dbg.
 - **Turns on test-signing, turns off HVCI/VBS** (needed just for the driver to load, not for PatchGuard), and registers the TitanHide driver as a service, without starting it.
-- Installs the DuckDuckGo browser, creates desktop shortcuts, switches to the dark theme with a red accent, sets the wallpaper (Fit), and shows hidden files and file extensions.
+- Installs the DuckDuckGo browser, creates desktop shortcuts (including "Start TitanHide", a one-click `sc start TitanHide`), switches to the dark theme with a red accent, sets the wallpaper (Fit), and shows hidden files and file extensions.
 - **Reboots the server by itself** when needed (30 seconds notice, `shutdown /a` cancels). To disable: `$env:NO_REBOOT = 1` before running.
 
 After the next logon it shows the result and opens the Npcap installer, which Wireshark needs for capturing and which has to be clicked through by hand.
