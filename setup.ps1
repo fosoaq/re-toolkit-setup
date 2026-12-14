@@ -238,6 +238,9 @@ $tasks = @(
         Test-Signed "$tmp\fiddler.exe"
         Invoke-Installer "$tmp\fiddler.exe" "/S"
     } }
+    @{ Name = "Wallpaper"; Done = { Test-Path "$env:RETK_TOOLS\wallpaper.jpg" }; Work = {
+        Get-File "https://raw.githubusercontent.com/fosoaq/re-toolkit-setup/main/wallpaper.jpg" "$tools\wallpaper.jpg"
+    } }
     @{ Name = "DuckDuckGo"; Done = { [bool](Get-AppxPackage DuckDuckGo.DesktopBrowser) }; Work = {
         $path = "manifests/d/DuckDuckGo/DesktopBrowser"
         # Assigned first: piped directly, PowerShell 5.1 passes the whole list as one object.
@@ -349,14 +352,42 @@ if ($ddg) {
     New-Shortcut "DuckDuckGo" "$env:SystemRoot\explorer.exe" "shell:AppsFolder\$($ddg.PackageFamilyName)!$($app.Id)" (Join-Path $ddg.InstallLocation $app.Executable)
 }
 
-# --- Theme and Explorer ---
-$theme = "HKCU:\Software\Microsoft\Windows\CurrentVersion\Themes\Personalize"
-if (-not (Test-Path $theme)) { New-Item $theme | Out-Null }
-Set-ItemProperty $theme AppsUseLightTheme 0
-Set-ItemProperty $theme SystemUsesLightTheme 0
-$explorer = "HKCU:\Software\Microsoft\Windows\CurrentVersion\Explorer\Advanced"
-Set-ItemProperty $explorer HideFileExt 0
-Set-ItemProperty $explorer Hidden 1
+# --- Dark theme, red accent, wallpaper, Explorer ---
+function Set-Value($key, $name, $value, $type = "DWord") {
+    if (-not (Test-Path $key)) { New-Item $key -Force | Out-Null }
+    Set-ItemProperty $key $name $value -Type $type
+}
+$current = "HKCU:\Software\Microsoft\Windows\CurrentVersion"
+Set-Value "$current\Themes\Personalize" AppsUseLightTheme 0
+Set-Value "$current\Themes\Personalize" SystemUsesLightTheme 0
+Set-Value "$current\Themes\Personalize" ColorPrevalence 1      # accent on Start and taskbar
+Set-Value "$current\Explorer\Advanced" HideFileExt 0
+Set-Value "$current\Explorer\Advanced" Hidden 1
+
+# Red accent #E81123. Windows stores it as ABGR, the colorization values as ARGB.
+Set-Value "$current\Explorer\Accent" AccentColorMenu 0xFF2311E8
+Set-Value "$current\Explorer\Accent" StartColorMenu 0xFF1E0EC4
+$palette = [byte[]](
+    0xF8,0x9E,0xA6,0, 0xF4,0x70,0x7B,0, 0xEF,0x43,0x50,0, 0xE8,0x11,0x23,0,
+    0xC4,0x0E,0x1E,0, 0x9B,0x0B,0x17,0, 0x6E,0x08,0x11,0, 0x00,0x99,0xBC,0)
+Set-Value "$current\Explorer\Accent" AccentPalette $palette "Binary"
+$dwm = "HKCU:\Software\Microsoft\Windows\DWM"
+Set-Value $dwm AccentColor 0xFF2311E8
+Set-Value $dwm ColorizationColor 0xC4E81123
+Set-Value $dwm ColorizationAfterglow 0xC4E81123
+Set-Value $dwm ColorPrevalence 1                                 # accent on title bars
+
+# Wallpaper in Fit mode (style 6, not tiled), black bars around it.
+$desktop = "HKCU:\Control Panel\Desktop"
+Set-Value $desktop AutoColorization 0
+if (Test-Path "$tools\wallpaper.jpg") {
+    Set-Value $desktop WallpaperStyle "6" "String"
+    Set-Value $desktop TileWallpaper "0" "String"
+    Set-Value "HKCU:\Control Panel\Colors" Background "0 0 0" "String"
+    Add-Type -Namespace ReToolkit -Name Desktop -MemberDefinition '[DllImport("user32.dll", CharSet = CharSet.Unicode)] public static extern bool SystemParametersInfo(int action, int param, string value, int flags);'
+    # 20 = SPI_SETDESKWALLPAPER, 3 = save and notify running programs
+    if (-not [ReToolkit.Desktop]::SystemParametersInfo(20, 0, "$tools\wallpaper.jpg", 3)) { $failed += "Wallpaper could not be set" }
+}
 
 # --- Result ---
 $minutes = [math]::Round($timer.Elapsed.TotalMinutes, 1)
@@ -390,6 +421,7 @@ if ($reboot -and -not $env:NO_REBOOT) {
     Write-Host "Rebooting in 30 seconds. To cancel: shutdown /a" -ForegroundColor Yellow
     shutdown.exe /r /t 30 /c "re-toolkit setup: finishing installation"
 } else {
+    Stop-Process -Name explorer -Force -ErrorAction SilentlyContinue   # restarts itself with the new theme
     if ($reboot) { Write-Host "Reboot the server to finish: Restart-Computer" -ForegroundColor Yellow }
     & ([scriptblock]::Create((Get-Content "$tools\after-reboot.ps1" -Raw)))
 }
