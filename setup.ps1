@@ -10,6 +10,12 @@ if (-not $admin) { Write-Warning "Run PowerShell as Administrator."; return }
 $ProgressPreference = "SilentlyContinue"
 $tools = "C:\Tools"
 $tmp   = "$tools\_downloads"
+New-Item -ItemType Directory -Force $tools | Out-Null
+# A folder in C:\ is writable by ordinary users by default, and this one goes into the machine PATH and
+# holds files run as administrator. So: Administrators and SYSTEM full control, Users read and run.
+icacls.exe $tools /setowner "*S-1-5-32-544" /T /C /Q | Out-Null
+icacls.exe $tools /inheritance:r /grant:r "*S-1-5-32-544:(OI)(CI)F" "*S-1-5-18:(OI)(CI)F" "*S-1-5-32-545:(OI)(CI)RX" /Q | Out-Null
+if ($LASTEXITCODE) { Write-Warning "Cannot restrict access to $tools. Stopped."; return }
 New-Item -ItemType Directory -Force $tmp | Out-Null
 $env:RETK_TOOLS = $tools   # inherited by the background jobs
 $env:RETK_TMP   = $tmp
