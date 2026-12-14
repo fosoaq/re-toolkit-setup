@@ -81,17 +81,28 @@ if ($isUEFI) {
         return
     }
 
-    $releases = Invoke-RestMethod "https://api.github.com/repos/Mattiwatti/EfiGuard/releases"
-    $asset = $releases[0].assets | Where-Object { $_.name -match '\.zip$' } | Select-Object -First 1
+    # Pinned to a specific, inspected release rather than "latest": GitHub reports no
+    # checksum at all for this repo's release assets, so the download is verified
+    # against a hash computed by hand ahead of time instead - which only means
+    # something for a release actually inspected first, not whatever is newest.
+    $tag = "v1.4"
+    $expectedSha = "1F79D41015C3ED4E05F94DAEDFFCA80D811D9E48F45144C2A8B35F09CD92A33F"
+    $release = Invoke-RestMethod "https://api.github.com/repos/Mattiwatti/EfiGuard/releases/tags/$tag"
+    $asset = $release.assets | Where-Object { $_.name -match '\.zip$' } | Select-Object -First 1
+    if (-not $asset) { Write-Warning "No $tag release archive found for EfiGuard. Stopped."; return }
     $zip = Join-Path $tmp $asset.name
     Invoke-WebRequest $asset.browser_download_url -OutFile $zip -UseBasicParsing
-    $expectedSha = ("$($asset.digest)" -replace '^sha256:', '')
-    if ($expectedSha -and (Get-FileHash $zip -Algorithm SHA256).Hash -ne $expectedSha.ToUpper()) {
+    if ((Get-FileHash $zip -Algorithm SHA256).Hash -ne $expectedSha) {
         Write-Warning "Checksum mismatch on the EfiGuard download. Stopped without extracting it."
         return
     }
     $dest = "C:\Tools\EfiGuard"
+    if (Test-Path $dest) { Remove-Item $dest -Recurse -Force }
     Expand-Archive $zip $dest -Force
+    # The zip has its own top-level folder inside it; move its contents up so the
+    # paths printed below ($dest\EFI\..., $dest\EfiDSEFix.exe) are actually correct.
+    $inner = Get-ChildItem $dest -Directory | Select-Object -First 1
+    if ($inner) { Get-ChildItem $inner.FullName | Move-Item -Destination $dest -Force; Remove-Item $inner.FullName -Force }
 
     Write-Host ""
     Write-Host "EfiGuard downloaded to $dest." -ForegroundColor Yellow
@@ -104,7 +115,7 @@ if ($isUEFI) {
     Write-Host "  2. Reboot. Watch the screen: EfiGuard prints its own messages before Windows starts."
     Write-Host "     If you don't see them, PatchGuard is still active - STOP, do not go further."
     Write-Host "  3. If you used the default SetVariable hook, run from an Administrator prompt:"
-    Write-Host "     $dest\Application\EfiDSEFix.exe -d"
+    Write-Host "     $dest\EfiDSEFix.exe -d"
     Write-Host "  4. Only now: sc start TitanHide"
     Write-Host "  5. Check it is actually running and not silently dead: sc query TitanHide"
 } else {
