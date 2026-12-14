@@ -18,7 +18,7 @@ This is my personal setup, shared as is. It is tailored to my own needs, so read
 - **Removes Windows Defender** completely.
 - Downloads and installs everything in parallel, straight from the vendors: Java 25, Ghidra, x64dbg, Detect It Easy, dnSpyEx, ImHex, Sysinternals, Wireshark, Fiddler, Resource Hacker, 7-Zip and runtimes.
 - Adds the stringsx64dbg, ScyllaHide and TitanHide plugins to x64dbg.
-- **Turns on test-signing** and registers the TitanHide driver as a service, without starting it.
+- **Turns on test-signing, turns off HVCI/VBS** (needed just for the driver to load, not for PatchGuard), and registers the TitanHide driver as a service, without starting it.
 - Installs the DuckDuckGo browser, creates desktop shortcuts, switches to the dark theme with a red accent, sets the wallpaper (Fit), and shows hidden files and file extensions.
 - **Reboots the server by itself** when needed (30 seconds notice, `shutdown /a` cancels). To disable: `$env:NO_REBOOT = 1` before running.
 

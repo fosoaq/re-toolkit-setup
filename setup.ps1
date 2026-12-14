@@ -290,10 +290,19 @@ foreach ($name in "stringsx64dbg", "ScyllaHide", "TitanHide") {
     } catch { $failed += "$name plugin: $($_.Exception.Message)" }
 }
 
-# --- TitanHide driver: test-signing + sc create (NOT started) ---
-# Without PatchGuard disabled, x64 Windows will very likely BSOD (0x109) once
-# TitanHide hooks the SSDT. PatchGuard is NOT touched here on purpose:
-# read titanhide-patchguard.ps1 before ever running it on a rented server.
+# --- TitanHide driver: test-signing + HVCI/VBS off + sc create (NOT started) ---
+# Test-signing alone is not enough: with Memory Integrity (HVCI) or Hyper-V-based
+# security (VBS) on, "sc start TitanHide" fails with error 1275 ("This driver has
+# been blocked from loading") before it even gets a chance to touch anything.
+# Both are turned off here. This also disables Credential Guard and other VBS
+# features, and needs a FULL reboot to actually take effect (a half-applied
+# hypervisorlaunchtype change behaves as if nothing happened).
+#
+# This is unrelated to PatchGuard, and does NOT disable it: once TitanHide gets
+# past this point and hooks the SSDT, x64 Windows will still very likely BSOD
+# (0x109) unless PatchGuard is separately disabled first. PatchGuard is NOT
+# touched here on purpose: read titanhide-patchguard.ps1 before ever starting
+# the service on a rented server.
 try {
     $sys = Get-ChildItem "$tools\TitanHide" -Recurse -Filter "TitanHide.sys" -ErrorAction SilentlyContinue | Select-Object -First 1
     if (-not $sys) { throw "TitanHide.sys not found" }
@@ -305,6 +314,17 @@ try {
     if (-not (bcdedit /enum "{current}" | Select-String "testsigning\s+Yes")) {
         bcdedit /set testsigning on | Out-Null
         if ($LASTEXITCODE) { throw "cannot enable test-signing (is Secure Boot on?)" }
+        $reboot = $true
+    }
+    if (-not (bcdedit /enum "{current}" | Select-String "hypervisorlaunchtype\s+Off")) {
+        bcdedit /set hypervisorlaunchtype off | Out-Null
+        if ($LASTEXITCODE) { throw "cannot turn off hypervisorlaunchtype" }
+        $reboot = $true
+    }
+    $hvci = "HKLM:\SYSTEM\CurrentControlSet\Control\DeviceGuard\Scenarios\HypervisorEnforcedCodeIntegrity"
+    if ((Get-ItemProperty $hvci -Name Enabled -ErrorAction SilentlyContinue).Enabled -ne 0) {
+        New-Item $hvci -Force | Out-Null
+        Set-ItemProperty $hvci Enabled 0 -Type DWord
         $reboot = $true
     }
 } catch { $failed += "TitanHide driver: $($_.Exception.Message)" }
