@@ -26,7 +26,7 @@ After the next logon it shows the result and opens the Npcap installer, which Wi
 
 Use it only on a machine dedicated to analysis. The log is in `C:\Tools\setup.log`.
 
-> **Do not start TitanHide with PatchGuard active:** the system will very likely crash (BSOD 0x109). Read the header of `titanhide-patchguard.ps1` first. It changes the bootloader and can leave a remote server unbootable.
+> **Do not start TitanHide with PatchGuard active:** the system will very likely crash (BSOD 0x109). Read the header of `titanhide-patchguard.ps1` first. It changes how the system boots (EfiGuard on UEFI, UPGDSED on legacy BIOS) and can leave a remote server unbootable, or in UPGDSED's case, untestable without a VNC/KVM console from the provider.
 
 ## Usage
 
@@ -48,4 +48,4 @@ irm https://gitlab.com/fosoaq/re-toolkit-setup/-/raw/main/setup.ps1 | iex
 
 - `setup.ps1`: the toolkit installer and system tweaks.
 - `wallpaper.jpg`: the desktop wallpaper.
-- `titanhide-patchguard.ps1`: optional, run by hand. Downloads EfiGuard so that PatchGuard can be disabled for TitanHide.
+- `titanhide-patchguard.ps1`: optional, run by hand. Downloads EfiGuard (UEFI) or UPGDSED (legacy BIOS), whichever matches the machine, so that PatchGuard can be disabled for TitanHide.

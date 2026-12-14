@@ -413,8 +413,14 @@ if ((-not (Test-Path "$env:ProgramFiles\Npcap")) -and (Test-Path C:\Tools\npcap-
 $titanHide = Get-Service TitanHide -ErrorAction SilentlyContinue
 if ($titanHide -and $titanHide.Status -ne "Running") {
     Write-Host ""
-    Write-Warning "TitanHide is installed but not started. There is no automatic PatchGuard check - before running 'sc start TitanHide', confirm BOTH by hand:"
-    Write-Host "  1. You saw EfiGuard's own messages on screen during THIS boot (titanhide-patchguard.ps1 explains how to install it)." -ForegroundColor Yellow
+    Write-Warning "TitanHide is installed but not started. There is no fully automatic PatchGuard check - before running 'sc start TitanHide', confirm by hand:"
+    if (bcdedit /enum "{71A3C7FC-F751-4982-AEC1-E958357E6813}" 2>$null) {
+        Write-Host "  UPGDSED's 'Patch Guard Disabled' boot entry exists. That only means it was created, not that" -ForegroundColor Yellow
+        Write-Host "  THIS boot used it - confirm you picked it from the boot menu (via VNC/KVM, not RDP) just now." -ForegroundColor Yellow
+    } else {
+        Write-Host "  1. You saw EfiGuard's own messages on screen during THIS boot, or picked UPGDSED's 'Patch Guard" -ForegroundColor Yellow
+        Write-Host "     Disabled' entry from the boot menu (titanhide-patchguard.ps1 explains how to set either up)." -ForegroundColor Yellow
+    }
     Write-Host "  2. This was tested on a local VM first, or you accept the server may BSOD and need a recovery console." -ForegroundColor Yellow
     Write-Host "If either is not true, do not run 'sc start TitanHide' - use x64dbg + ScyllaHide instead." -ForegroundColor Yellow
 }
